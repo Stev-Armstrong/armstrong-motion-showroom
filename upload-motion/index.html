@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eee9df">
+<title>Paper in Motion · Armstrong Concept</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#23253a;background:#eee9df;--ink:#23253a;--muted:#57546c;--accent:#5343a5;--done:#275648}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:clamp(16px,4vw,50px)}
+main{width:min(100%,920px)}
+header{margin-bottom:22px}
+.brand{font:600 .7rem ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+h1{font:400 clamp(2.6rem,8vw,5.5rem)/.95 Georgia,serif;letter-spacing:-.062em;margin:10px 0 0}
+.stage{position:relative;isolation:isolate;min-height:clamp(330px,55vh,480px);display:grid;place-items:center;border:1px solid #bcb1a4;border-radius:32px;background:radial-gradient(ellipse at 50% 48%,#fff9 12%,transparent 68%),repeating-linear-gradient(0deg,transparent 0 27px,#514d7a0c 28px),repeating-linear-gradient(90deg,transparent 0 27px,#514d7a0c 28px),#e7e1ed;overflow:hidden}
+.pill{--progress:0%;--travel:0px;position:relative;width:min(80%,320px);height:59px;display:grid;place-items:center;background:#faf8ff;border:1px solid #b3a8d4;border-radius:999px;box-shadow:inset 0 2px 3px #fff,0 10px 25px #29205026;transition:width .46s cubic-bezier(.16,.9,.29,1.16),background .3s,box-shadow .3s,border .3s,transform .25s}
+.stage.over .pill{transform:scale(1.055);border-color:#6f5abd;box-shadow:0 0 0 9px #9779d32a,0 12px 28px #5840933f}
+.pill[data-state=capture]{animation:capture .43s cubic-bezier(.2,.65,.3,1.3)}
+@keyframes capture{32%{transform:scale(1.08,.87)}66%{transform:scale(.98,1.06)}}
+.track{position:absolute;inset:4px;border-radius:inherit;overflow:hidden;pointer-events:none}
+.fill{width:var(--progress);height:100%;border-radius:inherit;background:linear-gradient(90deg,#d3c7f9,#b6a4ed);opacity:.78}
+.payload{position:absolute;z-index:1;left:8px;top:6px;display:grid;place-items:center;width:37px;height:45px;border-radius:11px;background:linear-gradient(#fff,#e6ddf8);color:#56468e;border:1px solid #aa98d7;box-shadow:0 4px 9px #54428544;transform:translateX(var(--travel));opacity:0}
+.payload::before{content:"";width:13px;height:16px;border:1.5px solid currentColor;border-radius:2px;background:repeating-linear-gradient(0deg,transparent 0 3px,#55478650 3px 4px)}
+[data-state=capture] .payload{opacity:1;animation:land .4s both}
+@keyframes land{from{transform:translate(-8px,-46px) rotate(-16deg) scale(1.2);opacity:0}}
+[data-state=uploading] .payload{opacity:1}
+.percent{position:absolute;bottom:calc(100% + 11px);left:27px;transform:translateX(var(--travel)) translateX(-50%);font:600 .78rem ui-monospace,monospace;color:var(--accent);white-space:nowrap}
+.label{position:relative;max-width:calc(100% - 102px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink);font-size:.9rem;font-weight:700}
+[data-state=capture] .label{animation:appear .34s both}
+@keyframes appear{from{opacity:0;transform:translateY(6px)}}
+[data-state=checking],[data-state=check],[data-state=done]{background:var(--done);border-color:#326757;box-shadow:inset 0 1px 0 #ffffff4a,0 9px 20px #21433738}
+[data-state=done]{width:151px}
+[data-state=done] .label{color:#f0faef;max-width:100%;animation:appear .3s both}
+.spinner{width:19px;height:19px;border:2px solid #ffffff50;border-top-color:white;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tick{width:10px;height:20px;border-right:2px solid white;border-bottom:2px solid white;transform:translateY(-3px) rotate(45deg);animation:tick .34s cubic-bezier(.17,.85,.32,1.4) both}
+@keyframes tick{from{opacity:0;transform:translateY(-3px) rotate(45deg) scale(.3)}}
+.sample{position:absolute;z-index:3;top:calc(50% - 130px);left:calc(50% - min(33%,131px));width:54px;height:65px;border:1px solid #b6a6d5;border-radius:8px 15px 8px 8px;background:linear-gradient(155deg,#fff,#dfd1f5);color:#544087;box-shadow:0 9px 17px #55428533;font:700 .72rem ui-monospace,monospace;display:grid;place-items:end center;padding:0 0 9px;transform:rotate(-11deg);cursor:grab;touch-action:none}
+.sample::before{content:"";position:absolute;top:12px;width:25px;height:17px;background:repeating-linear-gradient(#a796bf 0 1px,transparent 1px 5px)}
+.sample.dragging{cursor:grabbing;box-shadow:0 14px 24px #55428555}
+.sample.demo{animation:sample-drop .68s cubic-bezier(.45,0,.24,1) both}
+@keyframes sample-drop{65%{transform:translate(10px,65px) rotate(4deg)}to{transform:translate(9px,98px) rotate(0) scale(.69);opacity:0}}
+.stage[data-state=ready] .track,.stage[data-state=done] .track{display:none}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:15px}
+button,.choose{font:600 .82rem system-ui;cursor:pointer}
+.controls button,.choose{border:1px solid #a89db8;border-radius:999px;background:#f8f4fb;color:#292440;padding:9px 14px}
+.controls button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.choose:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+#status{font-size:.82rem;color:var(--muted);margin:10px 0 0;min-height:1.4em}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Armstrong Concept / Motion Lab</div><h1>Paper in Motion</h1></header>
+<div class="stage" data-state="ready">
+<button class="sample" type="button" aria-label="Drag sample PDF to the drop zone or press to play">PDF</button>
+<div class="pill" data-state="ready">
+<div class="track"><div class="fill"></div></div>
+<span class="payload" aria-hidden="true"></span>
+<span class="percent" aria-hidden="true" hidden>0%</span>
+<span class="label">Drop a file here</span>
+<span class="spinner" aria-hidden="true" hidden></span>
+<span class="tick" aria-hidden="true" hidden></span>
+</div>
+</div>
+<div class="controls">
+<label class="choose">Choose file<input id="file" type="file" aria-label="Choose file"></label>
+<button id="play" type="button">Play sample</button>
+<button id="reset" type="button" hidden>Reset</button>
+</div>
+<p id="status" role="status">Files stay on your device. This demo simulates the upload.</p>
+</main>
+<script>
+const stage = document.querySelector('.stage')
+const pill = document.querySelector('.pill')
+const sample = document.querySelector('.sample')
+const label = document.querySelector('.label')
+const percent = document.querySelector('.percent')
+const spinner = document.querySelector('.spinner')
+const tick = document.querySelector('.tick')
+const file = document.querySelector('#file')
+const play = document.querySelector('#play')
+const reset = document.querySelector('#reset')
+const status = document.querySelector('#status')
+const hint = status.textContent
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const wait = ms => new Promise(resolve => setTimeout(resolve, reduced.matches ? 35 : ms))
+let state = 'ready', drag, dragDepth = 0, skipClick = false
+
+function setState(next, text = '') {
+  state = stage.dataset.state = pill.dataset.state = next
+  label.textContent = text
+  label.hidden = !text
+  sample.hidden = next !== 'ready' && next !== 'approach'
+  percent.hidden = next !== 'uploading'
+  spinner.hidden = next !== 'checking'
+  tick.hidden = next !== 'check'
+  file.disabled = play.disabled = next !== 'ready' && next !== 'done'
+  reset.hidden = next !== 'done'
+}
+function updateProgress(progress) {
+  pill.style.setProperty('--progress', progress + '%')
+  pill.style.setProperty('--travel', ((pill.clientWidth - 54) * progress / 100) + 'px')
+  percent.textContent = Math.round(progress) + '%'
+}
+function ready() {
+  setState('ready', 'Drop a file here')
+  updateProgress(0)
+  status.textContent = hint
+}
+function canStart() { return state === 'ready' || state === 'done' }
+async function upload(name, animateSample = false) {
+  if (!canStart()) return
+  if (animateSample) {
+    ready()
+    setState('approach', 'Release to upload')
+    stage.classList.add('over')
+    sample.classList.add('demo')
+    await wait(680)
+  }
+  stage.classList.remove('over')
+  sample.classList.remove('demo')
+  dragDepth = 0
+  updateProgress(0)
+  setState('capture', name)
+  status.textContent = 'Simulating upload of ' + name
+  await wait(330)
+  setState('uploading', name)
+  await new Promise(resolve => {
+    const duration = reduced.matches ? 100 : 1220
+    const began = performance.now()
+    function advance(time) {
+      const elapsed = Math.min(1, (time - began) / duration)
+      updateProgress(100 * (elapsed * elapsed * (3 - 2 * elapsed)))
+      if (elapsed < 1) requestAnimationFrame(advance)
+      else resolve()
+    }
+    requestAnimationFrame(advance)
+  })
+  await wait(130)
+  setState('checking')
+  await wait(570)
+  setState('check')
+  await wait(390)
+  setState('done', '✓  Uploaded')
+  status.textContent = 'Simulation complete for ' + name
+}
+sample.addEventListener('pointerdown', event => {
+  if (state !== 'ready' || event.button !== 0) return
+  skipClick = false
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,moved:false}
+  sample.setPointerCapture(event.pointerId)
+})
+function withinPill(event) {
+  const bounds = pill.getBoundingClientRect()
+  return event.clientX >= bounds.left-16 && event.clientX <= bounds.right+16 &&
+    event.clientY >= bounds.top-14 && event.clientY <= bounds.bottom+14
+}
+sample.addEventListener('pointermove', event => {
+  if (drag?.id !== event.pointerId) return
+  const x = event.clientX - drag.x, y = event.clientY - drag.y
+  drag.moved ||= Math.hypot(x,y) > 5
+  if (!drag.moved) return
+  sample.classList.add('dragging')
+  sample.style.transform = `translate(${x}px,${y}px) rotate(-5deg)`
+  const over = withinPill(event)
+  stage.classList.toggle('over', over)
+  label.textContent = over ? 'Release to upload' : 'Drop a file here'
+})
+function clearDrag() {
+  drag = null
+  sample.style.transform = ''
+  sample.classList.remove('dragging')
+  stage.classList.remove('over')
+  label.textContent = 'Drop a file here'
+}
+sample.addEventListener('pointerup', event => {
+  if (drag?.id !== event.pointerId) return
+  skipClick = drag.moved
+  const accepted = drag.moved && withinPill(event)
+  clearDrag()
+  if (accepted) void upload('studio-brief.pdf')
+})
+sample.addEventListener('pointercancel', clearDrag)
+sample.addEventListener('click', event => {
+  if (!skipClick || event.detail === 0) void upload('studio-brief.pdf',true)
+  skipClick = false
+})
+for (const event of ['dragenter','dragover','dragleave','drop']) window.addEventListener(event, e => {
+  if (e.dataTransfer?.types.includes('Files')) e.preventDefault()
+})
+stage.addEventListener('dragenter', event => {
+  if (!event.dataTransfer.types.includes('Files') || !canStart()) return
+  dragDepth++
+  stage.classList.add('over')
+  if (state === 'ready') label.textContent = 'Release to upload'
+})
+stage.addEventListener('dragover', event => {
+  if (event.dataTransfer.types.includes('Files')) event.dataTransfer.dropEffect = canStart() ? 'copy' : 'none'
+})
+stage.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0,dragDepth - 1)
+  if (dragDepth > 0) return
+  stage.classList.remove('over')
+  if (state === 'ready') label.textContent = 'Drop a file here'
+})
+stage.addEventListener('drop', event => {
+  event.preventDefault()
+  const dropped = event.dataTransfer.files[0]
+  if (dropped) void upload(dropped.name)
+})
+file.addEventListener('change', () => {
+  const selected = file.files[0]
+  file.value = ''
+  if (selected) void upload(selected.name)
+})
+play.addEventListener('click', () => void upload('studio-brief.pdf', true))
+reset.addEventListener('click', () => { ready(); play.focus() })
+</script>
+</body>
+</html>
