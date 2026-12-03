@@ -173,11 +173,15 @@ form.addEventListener('submit', event => {
     form.querySelector('[type=reset]').focus()
   }, 650)
 })
-form.addEventListener('reset', () => {
+form.addEventListener('reset', event => {
+  event.preventDefault()
   clearTimeout(timer)
+  email.value = ''
+  password.value = ''
+  lastDodge = -Infinity
   setState('idle')
   move(0, 0)
-  queueMicrotask(sync)
+  sync()
 })
 new ResizeObserver(() => {
   move(0, 0)
