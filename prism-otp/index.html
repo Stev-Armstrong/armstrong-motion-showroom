@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0b18">
+<title>Prism OTP · Armstrong Concept</title>
+<style>
+:root{color-scheme:dark;background:#080a14;color:#f4f5ff;font:16px system-ui,sans-serif;--accent:#c8b9ff;--halo:#7757f7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:26px 18px;overflow-x:hidden;background:radial-gradient(ellipse at 80% 15%,#252147 0%,transparent 48%),radial-gradient(ellipse at 12% 85%,#0f3047 0%,transparent 45%),#080a14}
+.light{position:fixed;inset:-24%;pointer-events:none;overflow:hidden;transform:rotate(-24deg);opacity:.74}
+.light i{position:absolute;left:0;width:100%;height:52px;border-radius:50%;background:linear-gradient(180deg,transparent,#9785eb42 38%,#e7daff9e 50%,#594b9d24 65%,transparent);filter:blur(3px);animation:drift 9s ease-in-out infinite alternate}
+.light i:nth-child(1){top:31%}.light i:nth-child(2){top:43%;height:115px;opacity:.55;animation-delay:-4s}.light i:nth-child(3){top:72%;background:linear-gradient(180deg,transparent,#54ddff8a,transparent);animation-delay:-6s}
+@keyframes drift{to{transform:translateY(40px) rotate(4deg);opacity:.28}}
+main{position:relative;width:min(100%,470px)}
+.brand{text-align:center;margin:0 0 22px;color:#c0bed8;font:600 .7rem ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+.card{position:relative;isolation:isolate;border:1px solid #c4b9ff55;border-radius:36px 36px 36px 12px;padding:clamp(22px,7vw,42px);text-align:center;background:linear-gradient(155deg,#27243ee8,#101526e8 55%,#151b30d9);backdrop-filter:blur(18px);box-shadow:0 28px 90px #0009,inset 0 1px 0 #fff2;overflow:hidden;transition:border-color .5s,box-shadow .5s}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 90% 65% at 50% 0%,var(--halo),transparent 80%);opacity:.22;transition:opacity .5s}
+.card[data-state=success]{--accent:#a6ffd8;--halo:#34ca9b;border-color:#94ffca91;box-shadow:0 28px 90px #0009,0 0 36px #2bdfa84d,inset 0 1px 0 #fff3}
+.card[data-state=success]::before{opacity:.42}
+.card.open{animation:open .64s cubic-bezier(.2,.8,.3,1) both}
+@keyframes open{from{opacity:0;transform:perspective(650px) rotateX(9deg) translateY(18px) scale(.92);filter:blur(7px)}}
+.mark{display:grid;place-items:center;margin:0 auto 20px;width:58px;height:58px;background:#c5b3ff19;border:1px solid #c5b3ff59;border-radius:21px;color:var(--accent);font-size:1.55rem;box-shadow:0 0 23px #aa88ff35,inset 0 1px 0 #e5d7ff49}
+.open .mark{animation:mark .68s .08s both}
+@keyframes mark{from{transform:rotate(-65deg) scale(.38);opacity:0}}
+h1{margin:0;font-size:clamp(1.65rem,6vw,2.25rem);letter-spacing:-.045em}
+p{margin:9px 0 0;color:#c0c2db;font-size:.94rem;line-height:1.45}
+.open .content{animation:content .44s .20s both}
+@keyframes content{from{opacity:0;transform:translateY(12px)}}
+.slots{position:relative;height:66px;margin:26px auto 20px;width:min(100%,296px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;perspective:450px}
+#code{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:2;cursor:text;font-size:16px}
+.slot{display:grid;place-items:center;border:1px solid #949ac84d;border-radius:15px;background:linear-gradient(#0d1226b0,#1c2440a8);box-shadow:inset 0 1px 9px #070914a0;color:#f7f5ff;font:600 1.6rem ui-monospace,monospace}
+.slots:focus-within .slot.active{border-color:#c1b0ff;box-shadow:0 0 15px #9b7aff60,inset 0 0 12px #baaaff26}
+.slot.flip{animation:flip .32s cubic-bezier(.14,.72,.34,1.18) both}
+@keyframes flip{from{transform:rotateX(-105deg) translateY(-9px);filter:blur(3px);opacity:.45}}
+[data-state=checking] .slot{animation:scan .56s ease-in-out infinite alternate;animation-delay:calc(var(--i) * 86ms)}
+@keyframes scan{to{transform:rotateX(32deg) translateY(-5px);border-color:#c7b5ff;box-shadow:0 0 20px #ab75ff77;color:#dfd5ff}}
+.check{display:none;margin:26px auto 20px;place-items:center;width:66px;height:66px;border-radius:24px;background:#52efa330;border:1px solid #8affbc99;color:#b7ffd8;font-size:2rem;box-shadow:0 0 38px #5aff9a64}
+[data-state=success] .check{display:grid;animation:pop .55s cubic-bezier(.22,.8,.26,1.35) both}
+@keyframes pop{from{opacity:0;transform:scale(.32) rotate(-35deg)}}
+[hidden]{display:none!important}
+.primary{width:100%;min-height:48px;border:1px solid #e4d8ffb0;border-radius:999px;background:linear-gradient(#e2d9ff,#a48cff 53%,#8d6eea);box-shadow:inset 0 1px 2px #fff,0 4px 0 #5842a6,0 10px 25px #9472ff40;color:#1d123a;font:700 .92rem system-ui;cursor:pointer;transition:transform .14s,filter .25s,box-shadow .25s}
+.primary:disabled{filter:saturate(.4) brightness(.67);cursor:default}
+.primary:enabled:hover{filter:brightness(1.11)}
+.primary:enabled:active{transform:translateY(3px);box-shadow:inset 0 1px 2px #fff,0 1px 0 #5842a6}
+[data-state=success] .primary{background:linear-gradient(#d2ffeb,#93efc5 53%,#5bd7a3);border-color:#dbffeb;box-shadow:inset 0 1px 2px #fff,0 4px 0 #26836a,0 10px 25px #71ffc645}
+button:focus-visible{outline:2px solid #faf4ff;outline-offset:5px}
+.secondary{margin-top:16px;padding:6px 8px;background:none;border:0;color:var(--accent);font:600 .8rem system-ui;cursor:pointer}
+.secondary:disabled{opacity:.5;cursor:default}
+#status{font-size:.8rem;min-height:1.45em;margin-top:18px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="light" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+<p class="brand">Armstrong Concept / Motion Lab</p>
+<form class="card open" data-state="entry" novalidate>
+<div class="mark" aria-hidden="true">◈</div>
+<div class="content">
+<h1>Verify your code</h1>
+<p id="description">Enter the four-digit demo code <strong>3434</strong>.</p>
+<div class="slots">
+<input id="code" aria-label="Four-digit verification code" aria-describedby="description status" inputmode="numeric" autocomplete="off">
+<span class="slot" style="--i:0" aria-hidden="true"></span><span class="slot" style="--i:1" aria-hidden="true"></span><span class="slot" style="--i:2" aria-hidden="true"></span><span class="slot" style="--i:3" aria-hidden="true"></span>
+</div>
+<div class="check" aria-hidden="true">✓</div>
+<button class="primary" type="submit" disabled>Verify code</button>
+<button class="secondary" type="button">Play animation</button>
+<p id="status" role="status">Demo only</p>
+</div>
+</form>
+</main>
+<script>
+const form = document.querySelector('form')
+const code = document.querySelector('#code')
+const slots = [...document.querySelectorAll('.slot')]
+const tray = document.querySelector('.slots')
+const title = document.querySelector('h1')
+const description = document.querySelector('#description')
+const primary = document.querySelector('.primary')
+const play = document.querySelector('.secondary')
+const status = document.querySelector('#status')
+const demoCode = '3434'
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds))
+let state = 'entry'
+
+function renderDigits() {
+  code.value = code.value.replace(/\D/g, '').slice(0, 4)
+  slots.forEach((slot, index) => {
+    const digit = code.value[index] || ''
+    if (slot.textContent !== digit) {
+      slot.textContent = digit
+      slot.classList.remove('flip')
+      if (digit) {
+        void slot.offsetWidth
+        slot.classList.add('flip')
+      }
+    }
+    slot.classList.toggle('active', index === Math.min(3, code.value.length))
+  })
+  primary.disabled = state !== 'entry' || code.value.length !== 4
+}
+
+function setState(next) {
+  state = form.dataset.state = next
+  const entry = next === 'entry'
+  const success = next === 'success'
+  tray.hidden = success
+  code.readOnly = !entry
+  play.hidden = success
+  play.disabled = !entry
+  primary.disabled = !success && (!entry || code.value.length !== 4)
+  primary.textContent = success ? 'Try again ↻' : next === 'checking' ? 'Verifying…' : 'Verify code'
+  title.textContent = success ? 'Verified successfully' : 'Verify your code'
+  description.innerHTML = success ? 'The demo code was accepted.' : 'Enter the four-digit demo code <strong>3434</strong>.'
+}
+
+function reveal() {
+  form.classList.remove('open')
+  void form.offsetWidth
+  form.classList.add('open')
+}
+
+async function verify() {
+  if (code.value.length !== 4) return
+  setState('checking')
+  status.textContent = 'Checking the code…'
+  await pause(reduced.matches ? 80 : 900)
+  if (code.value === demoCode) {
+    setState('success')
+    status.textContent = 'Verification complete'
+    primary.focus()
+  } else {
+    code.value = ''
+    setState('entry')
+    renderDigits()
+    status.textContent = 'That code didn’t match. Try 3434.'
+    code.focus()
+  }
+}
+
+code.addEventListener('input', () => {
+  status.textContent = 'Demo only'
+  renderDigits()
+})
+form.addEventListener('submit', event => {
+  event.preventDefault()
+  if (state === 'success') {
+    code.value = ''
+    setState('entry')
+    renderDigits()
+    status.textContent = 'Demo only'
+    reveal()
+    code.focus()
+  } else if (state === 'entry') {
+    void verify()
+  }
+})
+play.addEventListener('click', async () => {
+  if (state !== 'entry') return
+  code.value = ''
+  setState('playing')
+  renderDigits()
+  reveal()
+  status.textContent = 'Playing the demo…'
+  await pause(reduced.matches ? 0 : 625)
+  for (const digit of demoCode) {
+    code.value += digit
+    renderDigits()
+    await pause(reduced.matches ? 0 : 180)
+  }
+  await verify()
+})
+renderDigits()
+</script>
+</body>
+</html>
