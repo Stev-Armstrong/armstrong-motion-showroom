@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121622">
+<title>Catch the Login · Armstrong Concept</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,sans-serif;--mint:#a9ffd7;--muted:#adb8ca;--line:#323e51}
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(20px,5vw,70px);min-height:100svh;display:grid;place-items:center;color:#f4f7ff;background:radial-gradient(ellipse at 15% 10%,#193735 0%,transparent 52%),#121622}
+main{width:min(100%,960px);display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,6vw,88px);align-items:center}
+.brand{color:var(--mint);font:600 .75rem ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(3rem,8vw,6.6rem);line-height:.9;letter-spacing:-.085em;margin:.3em 0}
+.intro p{max-width:32ch;color:var(--muted);line-height:1.55}
+form{padding:clamp(16px,3.2vw,34px);border:1px solid var(--line);border-radius:28px;background:#1c2332;box-shadow:0 28px 80px #070a13a0}
+h2{font-size:1.45rem;margin:0 0 22px}
+label{display:block;font-size:.86rem;font-weight:600;margin:0 0 7px}
+.field{position:relative;margin-bottom:16px}
+input{width:100%;height:46px;border:1px solid var(--line);background:#121825;color:inherit;padding:0 42px 0 12px;border-radius:9px;font:inherit}
+input:focus-visible,button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.check{display:none;position:absolute;right:13px;top:12px;color:var(--mint)}
+.field.valid .check{display:block}
+.track{height:84px;position:relative;border:1px solid var(--line);border-radius:14px;background:repeating-linear-gradient(90deg,transparent 0 15px,#a9ffd710 15px 16px),#101622;overflow:hidden}
+.track::before{position:absolute;content:"";left:50%;top:50%;width:122px;height:39px;transform:translate(-50%,-50%);border:1px dashed #a9ffd751;border-radius:10px}
+.track svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:#a9ffd787;fill:#a9ffd7}
+#continue{position:absolute;top:50%;left:50%;width:116px;height:36px;transform:translate(-50%,-50%);border:1px solid #4c5b6e;border-radius:8px;background:#2c3749;color:#eef5fd;font:600 .85rem system-ui;cursor:pointer;touch-action:manipulation;transition:background .2s,box-shadow .28s,color .2s}
+.ready #continue{background:var(--mint);color:#092b21;box-shadow:0 0 20px #a9ffd780;border-color:var(--mint)}
+.status{min-height:2.7em;margin:12px 0 0;color:var(--muted);font-size:.8rem;line-height:1.4}
+.actions{display:flex;gap:16px;align-items:center;margin-top:8px}
+.actions button{background:none;border:0;padding:6px 0;color:var(--mint);cursor:pointer;text-decoration:underline;text-underline-offset:4px;font:inherit;font-size:.8rem}
+.actions button:disabled{opacity:.55;cursor:default}
+.spinner{display:inline-block;width:14px;height:14px;vertical-align:middle;border:2px solid #092b2150;border-top-color:#092b21;border-radius:50%;animation:spin .55s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(max-width:680px){main{grid-template-columns:1fr;gap:22px}h1{font-size:clamp(3rem,12vw,5rem)}.intro p{margin-bottom:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="intro" aria-labelledby="title">
+<div class="brand">Armstrong Concept / Motion Lab</div>
+<h1 id="title">Catch the login.</h1>
+<p>Try to press Continue, then fill in both fields and see what changes. Use sample details for this demo.</p>
+</section>
+<form novalidate autocomplete="off">
+<h2>Sign in demo</h2>
+<label for="email">Email</label>
+<div class="field"><input id="email" type="email" inputmode="email" placeholder="demo@example.com" required><span class="check" aria-hidden="true">✓</span></div>
+<label for="password">Password</label>
+<div class="field"><input id="password" type="password" placeholder="At least 6 characters" minlength="6" required><span class="check" aria-hidden="true">✓</span></div>
+<div class="track">
+<svg aria-hidden="true"><line stroke-dasharray="3 3"/><circle r="2"/></svg>
+<button type="submit" id="continue" aria-describedby="status">Continue</button>
+</div>
+<p class="status" id="status" role="status">Enter a valid email and at least six password characters to unlock Continue.</p>
+<div class="actions"><button type="button" id="sample">Use sample details</button><button type="reset">Reset</button></div>
+</form>
+</main>
+<script>
+const form = document.querySelector('form')
+const email = document.querySelector('#email')
+const password = document.querySelector('#password')
+const track = document.querySelector('.track')
+const button = document.querySelector('#continue')
+const status = document.querySelector('#status')
+const sample = document.querySelector('#sample')
+const line = track.querySelector('line')
+const anchor = track.querySelector('circle')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const hint = status.textContent
+let x = 0, y = 0, vx = 0, vy = 0, targetX = 0, targetY = 0
+let ready = false, state = 'idle', lastDodge = -Infinity, timer, frame, previousTime
+
+function render() {
+  button.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`
+  const centreX = track.clientWidth / 2
+  const centreY = track.clientHeight / 2
+  for (const [attribute, value] of Object.entries({x1:centreX,y1:centreY,x2:centreX+x,y2:centreY+y})) {
+    line.setAttribute(attribute, value)
+  }
+  anchor.setAttribute('cx', centreX)
+  anchor.setAttribute('cy', centreY)
+  track.querySelector('svg').style.opacity = Math.min(1, Math.hypot(x,y) / 30)
+}
+
+function animate(time) {
+  const dt = Math.min((time - (previousTime ?? time - 16)) / 1000, .025)
+  previousTime = time
+  vx = (vx + (targetX - x) * 340 * dt) * Math.exp(-13 * dt)
+  vy = (vy + (targetY - y) * 340 * dt) * Math.exp(-13 * dt)
+  const limit = Math.max(0, (track.clientWidth - button.offsetWidth) / 2 - 5)
+  x = Math.max(-limit, Math.min(limit, x + vx * dt))
+  y += vy * dt
+  if (Math.hypot(targetX-x,targetY-y,vx,vy) < .35) {
+    x = targetX
+    y = targetY
+    vx = vy = 0
+    frame = previousTime = undefined
+    render()
+    return
+  }
+  render()
+  frame = requestAnimationFrame(animate)
+}
+
+function move(newX, newY) {
+  targetX = newX
+  targetY = newY
+  if (reduced.matches || frame !== undefined) return
+  frame = requestAnimationFrame(animate)
+}
+
+function dodge(clientX, clientY) {
+  if (ready || reduced.matches || performance.now() - lastDodge < 240) return
+  const rect = track.getBoundingClientRect()
+  const side = clientX < rect.left + rect.width / 2 ? 1 : -1
+  const reach = Math.max(0, (track.clientWidth - button.offsetWidth) / 2 - 11)
+  lastDodge = performance.now()
+  move(side * reach, clientY < rect.top + rect.height / 2 ? 12 : -12)
+}
+
+function sync() {
+  const validEmail = email.validity.valid
+  const validPassword = password.value.length >= 6
+  email.parentElement.classList.toggle('valid', validEmail)
+  password.parentElement.classList.toggle('valid', validPassword)
+  ready = validEmail && validPassword
+  form.classList.toggle('ready', ready)
+  if (ready) move(0, 0)
+  if (state === 'idle') status.textContent = ready ? 'Unlocked. Press Continue.' : hint
+}
+
+function setState(next) {
+  state = next
+  button.disabled = sample.disabled = next !== 'idle'
+  email.readOnly = password.readOnly = next !== 'idle'
+  button.innerHTML = next === 'loading' ? '<span class="spinner" aria-hidden="true"></span>' : next === 'done' ? 'Verified ✓' : 'Continue'
+  button.setAttribute('aria-label', next === 'loading' ? 'Checking sample details' : button.textContent)
+}
+
+track.addEventListener('pointermove', event => {
+  if (event.pointerType === 'touch') return
+  const rect = button.getBoundingClientRect()
+  if (event.clientX >= rect.left-14 && event.clientX <= rect.right+14 &&
+      event.clientY >= rect.top-12 && event.clientY <= rect.bottom+12) {
+    dodge(event.clientX, event.clientY)
+  }
+})
+track.addEventListener('pointerleave', () => move(0, 0))
+button.addEventListener('pointerdown', event => {
+  if (!ready) dodge(event.clientX, event.clientY)
+})
+form.addEventListener('input', sync)
+sample.addEventListener('click', () => {
+  email.value = 'demo@example.com'
+  password.value = 'motion123'
+  sync()
+  button.focus()
+})
+form.addEventListener('submit', event => {
+  event.preventDefault()
+  if (state !== 'idle') return
+  if (!ready) {
+    status.textContent = hint
+    return
+  }
+  setState('loading')
+  status.textContent = 'Checking sample details…'
+  timer = setTimeout(() => {
+    setState('done')
+    status.textContent = 'Demo complete. Press Reset to try again.'
+    form.querySelector('[type=reset]').focus()
+  }, 650)
+})
+form.addEventListener('reset', () => {
+  clearTimeout(timer)
+  setState('idle')
+  move(0, 0)
+  queueMicrotask(sync)
+})
+new ResizeObserver(() => {
+  move(0, 0)
+  render()
+}).observe(track)
+reduced.addEventListener('change', () => {
+  if (!reduced.matches) return
+  cancelAnimationFrame(frame)
+  frame = previousTime = undefined
+  x = y = vx = vy = targetX = targetY = 0
+  render()
+})
+sync()
+render()
+</script>
+</body>
+</html>
